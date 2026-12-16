@@ -18,10 +18,6 @@ module AtomicAdmin::Schema
           },
           oauth_secret: {
             type: ["string", "null"],
-            secret: {
-              preview: "ouath_secret_preview",
-              value: "oauth_secret"
-            }
           },
         }
       }
@@ -46,10 +42,11 @@ module AtomicAdmin::Schema
             type: "Control",
             scope: "#/properties/oauth_key",
           },
-          {
-            type: "Control",
-            scope: "#/properties/oauth_secret",
-          },
+          AtomicAdmin::Schema.secret_control(
+            :oauth_secret,
+            label: "OAuth Secret",
+            value: application.oauth_secret,
+          ),
         ]
       }
     end

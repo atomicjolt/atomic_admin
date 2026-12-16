@@ -41,6 +41,7 @@ module AtomicAdmin::Schema
                 options: {
                   props: {
                     label: "LTI Secret",
+                    isReadOnly: true,
                   },
                 },
               },

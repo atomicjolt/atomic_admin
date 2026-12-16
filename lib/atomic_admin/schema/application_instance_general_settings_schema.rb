@@ -53,7 +53,6 @@ module AtomicAdmin::Schema
     end
 
     def uischema
-      token_preview = @application_instance.canvas_token_preview() || "Not set"
       {
         type: "HorizontalLayout",
         elements: [
@@ -99,16 +98,11 @@ module AtomicAdmin::Schema
                     scope: "#/properties/domain",
                     label: "LTI Tool Domain",
                   },
-                  {
-                    type: "Control",
-                    scope: "#/properties/canvas_token",
+                  AtomicAdmin::Schema.secret_control(
+                    :canvas_token,
                     label: "Canvas Token",
-                    options: {
-                      props: {
-                        message: "Current Canvas Token: #{token_preview}",
-                      },
-                    },
-                  },
+                    value: @application_instance.canvas_token,
+                  ),
                   {
                     type: "Control",
                     scope: "#/properties/rollbar_enabled",
@@ -144,6 +138,11 @@ module AtomicAdmin::Schema
                     type: "Control",
                     scope: "#/properties/lti_secret",
                     label: "LTI Secret",
+                    options: {
+                      props: {
+                        isReadOnly: true,
+                      },
+                    },
                   },
                 ],
               },
