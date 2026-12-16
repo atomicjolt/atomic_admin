@@ -22,3 +22,34 @@ Some controllers expose narrower seams that are preferable to overriding a whole
 action. For deletes, override `destroy_instance` rather than `destroy` — see
 [Deleting Application Instances](deleting-application-instances.md).
 
+
+## Secret attributes
+
+Secrets are never sent to the admin client. Each controller declares its secret
+attributes. They are removed from `json_for` output and replaced with a
+`<name>_preview` (for example `abcd...wxyz`, or `Not set`). On update, a blank
+or missing secret keeps the stored value; only a submitted value replaces it.
+
+The gem's controllers come with these defaults:
+
+| Controller | Secrets |
+|---|---|
+| `ApplicationsController` | `oauth_secret` |
+| `SitesController` | `oauth_secret` |
+| `ApplicationInstancesController` | `canvas_token`, `canvas_content_migration_secret`, plus `oauth_secret` in the nested `application` and `site` |
+
+Add your app's own secrets in your override. They are added to the gem's list:
+
+```ruby
+class AtomicAdmin::Api::Admin::V1::ApplicationInstancesController < AtomicAdmin::V1::ApplicationInstancesController
+  secret_attributes :proctorio_secret
+end
+```
+
+This applies as long as your overrides call `super` from `json_for` and
+`update`. Use `AtomicAdmin::Schema.secret_control` to render the field in a
+form schema:
+
+```ruby
+AtomicAdmin::Schema.secret_control(:proctorio_secret, label: "Proctorio Secret", value: application_instance.proctorio_secret)
+```

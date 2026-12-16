@@ -1,6 +1,7 @@
 module AtomicAdmin::V1
   class AdminController < ActionController::API
     include AtomicAdmin::RequireJwtToken
+    include AtomicAdmin::SecretAttributes
 
     before_action :validate_admin_token
 
