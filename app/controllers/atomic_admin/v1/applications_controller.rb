@@ -5,6 +5,8 @@ module AtomicAdmin::V1
     allowed_sort_columns %w[name]
     allowed_search_columns %w[name]
 
+    secret_attributes :oauth_secret
+
     def index
       @applications, meta = filter(Application.all.lti)
       render json: { applications:  json_for_collection(@applications), meta: }
@@ -22,7 +24,7 @@ module AtomicAdmin::V1
       @application.default_config = params[:default_config]
       @application.canvas_api_permissions = params[:canvas_api_permissions]
 
-      @application.update!(update_params)
+      @application.update!(secret_params(update_params))
       render json: { application: json_for(@application) }
     end
 
@@ -33,11 +35,7 @@ module AtomicAdmin::V1
     end
 
     def json_for(application)
-      json = application.as_json.with_indifferent_access
-      secret = json[:oauth_secret]
-      json[:oauth_secret_preview] = secret[0..2] + '*' * (secret.length - 3) if secret
-
-      json
+      filter_secrets(application.as_json.with_indifferent_access)
     end
 
     protected

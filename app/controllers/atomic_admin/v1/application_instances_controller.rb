@@ -5,6 +5,8 @@ module AtomicAdmin::V1
     allowed_sort_columns %w[nickname]
     allowed_search_columns %w[nickname]
 
+    secret_attributes :canvas_token, :canvas_content_migration_secret
+
     def index
       @application_instances = instances_scope.where(application_id: params[:application_id])
 
@@ -54,7 +56,7 @@ module AtomicAdmin::V1
 
     def update
       instance = ApplicationInstance.find(params[:id])
-      instance.update(update_params)
+      instance.update(secret_params(update_params))
       @stats = get_stats_for_instances([instance])
 
       if params[:application_instance][:is_paid] && instance.paid_at.nil?
@@ -154,7 +156,9 @@ module AtomicAdmin::V1
       json["request_stats"] = request_stats(instance)
       json["purge_at"] = instance.purge_at if instance.respond_to?(:purge_at)
 
-      json
+      filter_secrets(json["application"], ApplicationsController.secret_attribute_names)
+      filter_secrets(json["site"], SitesController.secret_attribute_names)
+      filter_secrets(json)
     end
 
     protected

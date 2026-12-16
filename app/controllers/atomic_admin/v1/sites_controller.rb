@@ -5,6 +5,8 @@ module AtomicAdmin::V1
     allowed_search_columns %w[url]
     allowed_sort_columns %w[url]
 
+    secret_attributes :oauth_secret
+
     def index
       @sites = Site.all
       sites, meta = filter(@sites)
@@ -18,7 +20,7 @@ module AtomicAdmin::V1
 
     def update
       @site = Site.find(params[:id])
-      @site.update!(update_params)
+      @site.update!(secret_params(update_params))
       render json: { site: json_for(@site) }
     end
 
@@ -35,7 +37,7 @@ module AtomicAdmin::V1
     protected
 
     def json_for(site)
-      site.as_json
+      filter_secrets(site.as_json)
     end
 
     def create_params
