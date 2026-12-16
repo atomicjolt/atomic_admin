@@ -1,3 +1,4 @@
+require_relative "schema/secrets"
 require_relative "schema/atomic_application_update_schema"
 require_relative "schema/application_instance_create_schema"
 require_relative "schema/application_instance_schema"
