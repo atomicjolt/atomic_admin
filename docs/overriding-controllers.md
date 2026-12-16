@@ -47,7 +47,10 @@ end
 ```
 
 This applies as long as your overrides call `super` from `json_for` and
-`update`. Use `AtomicAdmin::Schema.secret_control` to render the field in a
+`update`. Any controller built on `AtomicAdmin::V1::AdminController` gets this
+too: its default `json_for` filters the declared secrets. If you build the JSON
+yourself, call `filter_secrets(json)`; on update, pass your params through
+`secret_params(update_params)`. Use `AtomicAdmin::Schema.secret_control` to render the field in a
 form schema:
 
 ```ruby

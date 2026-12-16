@@ -36,10 +36,6 @@ module AtomicAdmin::V1
 
     protected
 
-    def json_for(site)
-      filter_secrets(site.as_json)
-    end
-
     def create_params
       params.require(:site).permit!
     end

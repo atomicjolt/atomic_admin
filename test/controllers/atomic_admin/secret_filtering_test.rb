@@ -79,4 +79,13 @@ class SecretFilteringTest < ActiveSupport::TestCase
     AtomicAdmin::Api::Admin::V1.send(:remove_const, :SitesController)
     AtomicAdmin::Api::Admin::V1.const_set(:SitesController, original)
   end
+
+  test "admin controller's default json_for filters declared secrets" do
+    controller_class = Class.new(AtomicAdmin::V1::AdminController) { secret_attributes :api_key }
+    json = controller_class.new.send(:json_for_collection, [record("api_key" => "k" * 20, "name" => "a")])
+
+    refute json.first.key?("api_key")
+    assert_equal "kkkk...kkkk", json.first["api_key_preview"]
+    assert_equal "a", json.first["name"]
+  end
 end

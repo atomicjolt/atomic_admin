@@ -12,8 +12,10 @@ module AtomicAdmin::V1
 
     protected
 
+    # Declared secret_attributes are replaced with "<name>_preview". Overrides
+    # that build their own JSON should call filter_secrets themselves.
     def json_for(resource)
-      resource.as_json
+      filter_secrets(resource.as_json)
     end
 
     def json_for_collection(collection)
