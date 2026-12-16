@@ -2,7 +2,8 @@ module AtomicAdmin::Schema
   class AtomicApplicationUpdateSchema
     attr_accessor :application
 
-    def initialize(application)
+    # Built by Interaction::JsonForm as `new(application: ...)`.
+    def initialize(application:)
       @application = application
     end
 

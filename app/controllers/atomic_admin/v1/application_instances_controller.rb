@@ -156,8 +156,10 @@ module AtomicAdmin::V1
       json["request_stats"] = request_stats(instance)
       json["purge_at"] = instance.purge_at if instance.respond_to?(:purge_at)
 
-      filter_secrets(json["application"], ApplicationsController.secret_attribute_names)
-      filter_secrets(json["site"], SitesController.secret_attribute_names)
+      # Resolve through the Api::Admin::V1 constants so secrets a host app adds
+      # in its own Applications/Sites overrides are hidden here too.
+      filter_secrets(json["application"], AtomicAdmin::Api::Admin::V1::ApplicationsController.secret_attribute_names)
+      filter_secrets(json["site"], AtomicAdmin::Api::Admin::V1::SitesController.secret_attribute_names)
       filter_secrets(json)
     end
 

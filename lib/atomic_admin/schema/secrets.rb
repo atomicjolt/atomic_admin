@@ -1,10 +1,11 @@
 module AtomicAdmin
   module Schema
-    # A safe, partial view of a secret for display in the admin UI. Values of
-    # 8 characters or fewer are fully masked so the preview never reveals them.
+    # A safe, partial view of a secret for display in the admin UI. Values
+    # shorter than 16 characters are fully masked so the preview never reveals
+    # more than half of a secret.
     def self.secret_preview(value)
       return "Not set" if value.blank?
-      return "****" if value.length <= 8
+      return "****" if value.length < 16
 
       "#{value.first(4)}...#{value.last(4)}"
     end

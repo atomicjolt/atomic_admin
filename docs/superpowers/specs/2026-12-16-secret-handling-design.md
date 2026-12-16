@@ -64,8 +64,8 @@ filtered, so a host app without a given column is unaffected.
 ### Schema helpers on `AtomicAdmin::Schema`
 
 - `secret_preview(value)` returns `"#{value.first(4)}...#{value.last(4)}"`, or `"Not set"` when the
-  value is blank. (Values of 8 characters or fewer just show `"****"`, so that short secrets aren't
-  revealed.)
+  value is blank. (Values under 16 characters just show `"****"`, so a preview never reveals more than
+  half of a secret.)
 - `secret_control(path, label:, value:, **props)` returns a `Control` for
   `#/properties/<path>` with `options.props.label`, `options.props.message =
   "Current secret: #{secret_preview(value)}"` and any extra props merged in, for example

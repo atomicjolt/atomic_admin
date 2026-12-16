@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Preview format: `"#{value.first(4)}...#{value.last(4)}"`. Blank → `"Not set"`. Length ≤ 8 → `"****"`.
+- Preview format: `"#{value.first(4)}...#{value.last(4)}"`. Blank → `"Not set"`. Length < 16 → `"****"`.
 - Preview message copy: `"Current secret: #{preview}"`.
 - Default secrets: Applications `oauth_secret`; Sites `oauth_secret`; ApplicationInstances `canvas_token`, `canvas_content_migration_secret`. Instance JSON also filters `oauth_secret` inside the nested `application` and `site` hashes.
 - `lti_secret` is NOT a secret attribute. It is still sent to the client, and it is `isReadOnly: true` in General Settings and LTI 1.1.

@@ -20,33 +20,33 @@ class SecretFilteringTest < ActiveSupport::TestCase
   end
 
   test "applications json_for hides oauth_secret" do
-    json = AtomicAdmin::V1::ApplicationsController.new.json_for(record("oauth_secret" => "abcdefghijkl", "name" => "a"))
+    json = AtomicAdmin::V1::ApplicationsController.new.json_for(record("oauth_secret" => "abcdefghijklmnop", "name" => "a"))
 
     refute json.key?("oauth_secret")
-    assert_equal "abcd...ijkl", json["oauth_secret_preview"]
+    assert_equal "abcd...mnop", json["oauth_secret_preview"]
     assert_equal "a", json["name"]
   end
 
   test "sites json_for hides oauth_secret" do
-    json = AtomicAdmin::V1::SitesController.new.send(:json_for, record("oauth_secret" => "abcdefghijkl"))
+    json = AtomicAdmin::V1::SitesController.new.send(:json_for, record("oauth_secret" => "abcdefghijklmnop"))
 
     refute json.key?("oauth_secret")
-    assert_equal "abcd...ijkl", json["oauth_secret_preview"]
+    assert_equal "abcd...mnop", json["oauth_secret_preview"]
   end
 
   test "instance json_for hides its secrets and nested ones, keeps lti_secret" do
     json = instance_json({
-      "canvas_token" => "abcdefghijkl",
+      "canvas_token" => "abcdefghijklmnop",
       "lti_secret" => "lti-secret-value",
-      "application" => { "oauth_secret" => "abcdefghijkl" },
-      "site" => { "oauth_secret" => "abcdefghijkl" },
+      "application" => { "oauth_secret" => "abcdefghijklmnop" },
+      "site" => { "oauth_secret" => "abcdefghijklmnop" },
     })
 
     refute json.key?("canvas_token")
-    assert_equal "abcd...ijkl", json["canvas_token_preview"]
+    assert_equal "abcd...mnop", json["canvas_token_preview"]
     assert_equal "lti-secret-value", json["lti_secret"]
     refute json["application"].key?("oauth_secret")
-    assert_equal "abcd...ijkl", json["application"]["oauth_secret_preview"]
+    assert_equal "abcd...mnop", json["application"]["oauth_secret_preview"]
     refute json["site"].key?("oauth_secret")
   end
 
@@ -59,9 +59,24 @@ class SecretFilteringTest < ActiveSupport::TestCase
 
   test "host subclass secrets are filtered through super" do
     sub = Class.new(AtomicAdmin::V1::ApplicationInstancesController) { secret_attributes :proctorio_secret }
-    json = instance_json({ "proctorio_secret" => "abcdefghijkl" }, controller_class: sub)
+    json = instance_json({ "proctorio_secret" => "abcdefghijklmnop" }, controller_class: sub)
 
     refute json.key?("proctorio_secret")
-    assert_equal "abcd...ijkl", json["proctorio_secret_preview"]
+    assert_equal "abcd...mnop", json["proctorio_secret_preview"]
+  end
+
+  test "instance json_for applies secrets added on a host's Sites override" do
+    host_sites = Class.new(AtomicAdmin::V1::SitesController) { secret_attributes :secret }
+    original = AtomicAdmin::Api::Admin::V1::SitesController
+    AtomicAdmin::Api::Admin::V1.send(:remove_const, :SitesController)
+    AtomicAdmin::Api::Admin::V1.const_set(:SitesController, host_sites)
+
+    json = instance_json({ "site" => { "oauth_secret" => "x" * 20, "secret" => "y" * 20 } })
+
+    refute json["site"].key?("secret")
+    refute json["site"].key?("oauth_secret")
+  ensure
+    AtomicAdmin::Api::Admin::V1.send(:remove_const, :SitesController)
+    AtomicAdmin::Api::Admin::V1.const_set(:SitesController, original)
   end
 end

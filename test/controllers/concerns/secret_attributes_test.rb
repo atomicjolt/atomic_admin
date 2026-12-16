@@ -10,19 +10,19 @@ class SecretAttributesTest < ActiveSupport::TestCase
   end
 
   test "filter_secrets replaces secrets with previews" do
-    json = { "canvas_token" => "abcdefghijkl", "nickname" => "x" }
+    json = { "canvas_token" => "abcdefghijklmnop", "nickname" => "x" }
     result = @controller.filter_secrets(json)
 
     refute result.key?("canvas_token")
-    assert_equal "abcd...ijkl", result["canvas_token_preview"]
+    assert_equal "abcd...mnop", result["canvas_token_preview"]
     assert_equal "x", result["nickname"]
   end
 
   test "filter_secrets handles symbol keys" do
-    result = @controller.filter_secrets({ canvas_token: "abcdefghijkl" })
+    result = @controller.filter_secrets({ canvas_token: "abcdefghijklmnop" })
 
     refute result.key?(:canvas_token)
-    assert_equal "abcd...ijkl", result["canvas_token_preview"]
+    assert_equal "abcd...mnop", result["canvas_token_preview"]
   end
 
   test "filter_secrets skips names that are not in the hash" do
@@ -39,7 +39,7 @@ class SecretAttributesTest < ActiveSupport::TestCase
     params = ActionController::Parameters.new(
       canvas_token: "",
       oauth_secret: "new-secret",
-      canvas_token_preview: "abcd...ijkl",
+      canvas_token_preview: "abcd...mnop",
       nickname: "x",
     ).permit!
     result = @controller.secret_params(params)
