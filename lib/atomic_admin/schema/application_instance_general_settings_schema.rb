@@ -38,9 +38,7 @@ module AtomicAdmin::Schema
           domain: {
             type: "string",
           },
-          canvas_token: {
-            type: ["string", "null"],
-          },
+          canvas_token: AtomicAdmin::Schema.secret_property,
           rollbar_enabled: {
             type: "boolean",
           },
@@ -98,11 +96,15 @@ module AtomicAdmin::Schema
                     scope: "#/properties/domain",
                     label: "LTI Tool Domain",
                   },
-                  AtomicAdmin::Schema.secret_control(
-                    :canvas_token,
-                    label: "Canvas Token",
-                    value: @application_instance.canvas_token,
-                  ),
+                  {
+                    type: "Control",
+                    scope: "#/properties/canvas_token",
+                    options: {
+                      props: {
+                        label: "Canvas Token",
+                      },
+                    },
+                  },
                   {
                     type: "Control",
                     scope: "#/properties/rollbar_enabled",

@@ -50,9 +50,19 @@ This applies as long as your overrides call `super` from `json_for` and
 `update`. Any controller built on `AtomicAdmin::V1::AdminController` gets this
 too: its default `json_for` filters the declared secrets. If you build the JSON
 yourself, call `filter_secrets(json, record)` (the preview is read from the record, so it works even if your model's `as_json` already hides the secret); on update, pass your params through
-`secret_params(update_params)`. Use `AtomicAdmin::Schema.secret_control` to render the field in a
-form schema:
+`secret_params(update_params)`.
+
+Mark the field as a secret in your form schema with
+`AtomicAdmin::Schema.secret_property`, which returns `{ type: ["string", "null"], writeOnly: true }`.
+Then use a plain `Control` for it:
 
 ```ruby
-AtomicAdmin::Schema.secret_control(:proctorio_secret, label: "Proctorio Secret", value: application_instance.proctorio_secret)
+properties: {
+  proctorio_secret: AtomicAdmin::Schema.secret_property,
+}
+
+{ type: "Control", scope: "#/properties/proctorio_secret", options: { props: { label: "Proctorio Secret" } } }
 ```
+
+Skipper renders `writeOnly` string fields with a secret control. The control shows the record's
+`<name>_preview`, takes a new value, and has a Clear button that sends `null`.

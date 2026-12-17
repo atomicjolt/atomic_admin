@@ -17,18 +17,6 @@ class SchemaSecretsTest < ActiveSupport::TestCase
     assert_equal "Not set", AtomicAdmin::Schema.secret_preview("")
   end
 
-  test "secret_control builds a control with the preview message" do
-    control = AtomicAdmin::Schema.secret_control(
-      :proctorio_secret, label: "Proctorio Secret", value: "abcdefghijklmnop", isReadOnly: true,
-    )
-
-    assert_equal "Control", control[:type]
-    assert_equal "#/properties/proctorio_secret", control[:scope]
-    assert_equal "Proctorio Secret", control.dig(:options, :props, :label)
-    assert_equal "Current secret: abcd...mnop", control.dig(:options, :props, :message)
-    assert_equal true, control.dig(:options, :props, :isReadOnly)
-  end
-
   test "secret_preview shows a custom number of characters from each end" do
     assert_equal "ab...yz", AtomicAdmin::Schema.secret_preview("abcdefghijklmnopqrstuvwxyz", length: 2)
   end
@@ -39,12 +27,12 @@ class SchemaSecretsTest < ActiveSupport::TestCase
     assert_equal "****", AtomicAdmin::Schema.secret_preview("abcdefghijklmnopqrstuvw", length: 6)
   end
 
-  test "secret_control passes preview_length to the preview and not to the props" do
-    control = AtomicAdmin::Schema.secret_control(
-      :api_key, label: "API Key", value: "abcdefghijklmnopqrstuvwxyz", preview_length: 2,
-    )
+  test "secret_property marks the property write-only" do
+    assert_equal({ type: ["string", "null"], writeOnly: true }, AtomicAdmin::Schema.secret_property)
+    assert_equal({ type: "string", writeOnly: true }, AtomicAdmin::Schema.secret_property(type: "string"))
+  end
 
-    assert_equal "Current secret: ab...yz", control.dig(:options, :props, :message)
-    refute control.dig(:options, :props).key?(:preview_length)
+  test "secret_control is gone" do
+    refute AtomicAdmin::Schema.respond_to?(:secret_control)
   end
 end
