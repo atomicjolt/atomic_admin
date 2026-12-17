@@ -8,8 +8,8 @@ module AtomicAdmin
   #
   # Each declared attribute is removed from JSON responses and replaced with a
   # "<name>_preview" (see AtomicAdmin::Schema.secret_preview). On update a
-  # blank or missing secret keeps the stored value; only a real value replaces
-  # it. Subclasses add to their parent's list.
+  # missing or "" secret keeps the stored value, a string replaces it and nil
+  # (JSON null) clears it. Subclasses add to their parent's list.
   module SecretAttributes
     extend ActiveSupport::Concern
 
@@ -46,7 +46,7 @@ module AtomicAdmin
 
     def secret_params(params, names = self.class.secret_attribute_names)
       params.reject do |key, value|
-        names.any? { |name| key == "#{name}_preview" || (key == name && value.blank?) }
+        names.any? { |name| key == "#{name}_preview" || (key == name && value == "") }
       end
     end
 

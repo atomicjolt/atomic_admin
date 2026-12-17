@@ -28,7 +28,7 @@ action. For deletes, override `destroy_instance` rather than `destroy` — see
 Secrets are never sent to the admin client. Each controller declares its secret
 attributes. They are removed from `json_for` output and replaced with a
 `<name>_preview` (for example `abcd...wxyz`, or `Not set`). On update, a blank
-or missing secret keeps the stored value; only a submitted value replaces it.
+or missing secret keeps the stored value, a submitted string replaces it, and `null` clears it.
 
 The gem's controllers come with these defaults:
 

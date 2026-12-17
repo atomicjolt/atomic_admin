@@ -50,10 +50,12 @@ class SecretAttributesTest < ActiveSupport::TestCase
     assert_equal "x", result["nickname"]
   end
 
-  test "secret_params treats nil as blank" do
+  test "secret_params keeps nil so the secret is cleared" do
     params = ActionController::Parameters.new(canvas_token: nil).permit!
+    result = @controller.secret_params(params)
 
-    refute @controller.secret_params(params).key?("canvas_token")
+    assert result.key?("canvas_token")
+    assert_nil result["canvas_token"]
   end
 
   test "subclasses extend without mutating the parent list" do
