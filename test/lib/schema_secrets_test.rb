@@ -28,4 +28,14 @@ class SchemaSecretsTest < ActiveSupport::TestCase
     assert_equal "Current secret: abcd...mnop", control.dig(:options, :props, :message)
     assert_equal true, control.dig(:options, :props, :isReadOnly)
   end
+
+  test "secret_preview shows a custom number of characters from each end" do
+    assert_equal "ab...yz", AtomicAdmin::Schema.secret_preview("abcdefghijklmnopqrstuvwxyz", length: 2)
+  end
+
+  test "secret_preview masks values that would reveal more than half at a custom length" do
+    assert_equal "****", AtomicAdmin::Schema.secret_preview("abcdefg", length: 2)
+    assert_equal "ab...gh", AtomicAdmin::Schema.secret_preview("abcdefgh", length: 2)
+    assert_equal "****", AtomicAdmin::Schema.secret_preview("abcdefghijklmnopqrstuvw", length: 6)
+  end
 end

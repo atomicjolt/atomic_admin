@@ -1,13 +1,13 @@
 module AtomicAdmin
   module Schema
-    # A safe, partial view of a secret for display in the admin UI. Values
-    # shorter than 16 characters are fully masked so the preview never reveals
-    # more than half of a secret.
-    def self.secret_preview(value)
+    # A safe, partial view of a secret for display in the admin UI: the first
+    # and last `length` characters. Values shorter than `length * 4` are fully
+    # masked, so a preview never reveals more than half of a secret.
+    def self.secret_preview(value, length: 4)
       return "Not set" if value.blank?
-      return "****" if value.length < 16
+      return "****" if value.length < length * 4
 
-      "#{value.first(4)}...#{value.last(4)}"
+      "#{value.first(length)}...#{value.last(length)}"
     end
 
     # A JSONForms control for a secret field. The field starts empty (the
