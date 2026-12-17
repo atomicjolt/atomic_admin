@@ -38,4 +38,13 @@ class SchemaSecretsTest < ActiveSupport::TestCase
     assert_equal "ab...gh", AtomicAdmin::Schema.secret_preview("abcdefgh", length: 2)
     assert_equal "****", AtomicAdmin::Schema.secret_preview("abcdefghijklmnopqrstuvw", length: 6)
   end
+
+  test "secret_control passes preview_length to the preview and not to the props" do
+    control = AtomicAdmin::Schema.secret_control(
+      :api_key, label: "API Key", value: "abcdefghijklmnopqrstuvwxyz", preview_length: 2,
+    )
+
+    assert_equal "Current secret: ab...yz", control.dig(:options, :props, :message)
+    refute control.dig(:options, :props).key?(:preview_length)
+  end
 end

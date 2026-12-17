@@ -13,15 +13,16 @@ module AtomicAdmin
     # A JSONForms control for a secret field. The field starts empty (the
     # secret itself is never sent to the client); the message shows a preview
     # of the stored value. Submitting a value replaces it, leaving it blank
-    # keeps it.
-    def self.secret_control(path, label:, value:, **props)
+    # keeps it. `preview_length` is passed to secret_preview as `length`; any
+    # other keyword is merged into the control's props.
+    def self.secret_control(path, label:, value:, preview_length: 4, **props)
       {
         type: "Control",
         scope: "#/properties/#{path}",
         options: {
           props: {
             label: label,
-            message: "Current secret: #{secret_preview(value)}",
+            message: "Current secret: #{secret_preview(value, length: preview_length)}",
             **props,
           },
         },
