@@ -27,8 +27,8 @@ action. For deletes, override `destroy_instance` rather than `destroy` — see
 
 Secrets are never sent to the admin client. Each controller declares its secret
 attributes. They are removed from `json_for` output and replaced with a
-`<name>_preview` (for example `abcd...wxyz`, or `Not set`). On update, a blank
-or missing secret keeps the stored value, a submitted string replaces it, and `null` clears it.
+`<name>_preview` (for example `abcd...wxyz`, or `Not set`). On update, a missing
+or `""` secret keeps the stored value, a submitted string replaces it, and `null` clears it.
 
 The gem's controllers come with these defaults:
 
@@ -63,6 +63,9 @@ properties: {
 
 { type: "Control", scope: "#/properties/proctorio_secret", options: { props: { label: "Proctorio Secret" } } }
 ```
+
+Don't list a secret property in `required`. The client never has the stored
+value, so a required secret would have to be retyped on every save.
 
 Skipper renders `writeOnly` string fields with a secret control. The control shows the record's
 `<name>_preview`, takes a new value, and has a Clear button that sends `null`.

@@ -70,8 +70,11 @@ form's uischema, so it goes stale after a save.
 - **Sites:** `schema.ts` marks `oauth_secret` with `writeOnly: true`, and `uischemaFor` goes back
   to a static `uischema` because the control now finds the preview itself.
   `hasOauthSecret` stays.
-- **Validation:** `null` on an optional field already passes (see `optionalNulls.ts`). On a
-  required secret, the error is what the user would expect.
+- **Validation:** secret properties must not be `required`. The client never has the stored
+  value, so `required` would demand a retype on every save; with `["string", "null"]` it would also
+  accept `null`. While a secret is pending removal, the control still shows the field's
+  validation error. (Corrected after review: an earlier draft said `optionalNulls` covered a
+  cleared required secret. It doesn't.)
 
 ## Left to the builder
 
