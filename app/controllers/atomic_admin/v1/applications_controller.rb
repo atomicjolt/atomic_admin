@@ -35,7 +35,7 @@ module AtomicAdmin::V1
     end
 
     def json_for(application)
-      filter_secrets(application.as_json.with_indifferent_access)
+      filter_secrets(application.as_json.with_indifferent_access, application)
     end
 
     protected

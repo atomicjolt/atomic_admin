@@ -49,7 +49,7 @@ end
 This applies as long as your overrides call `super` from `json_for` and
 `update`. Any controller built on `AtomicAdmin::V1::AdminController` gets this
 too: its default `json_for` filters the declared secrets. If you build the JSON
-yourself, call `filter_secrets(json)`; on update, pass your params through
+yourself, call `filter_secrets(json, record)` (the preview is read from the record, so it works even if your model's `as_json` already hides the secret); on update, pass your params through
 `secret_params(update_params)`. Use `AtomicAdmin::Schema.secret_control` to render the field in a
 form schema:
 

@@ -3,14 +3,35 @@ require "test_helper"
 # The dummy app has no Application/Site/ApplicationInstance models, so these
 # call json_for directly with stand-in records.
 class SecretFilteringTest < ActiveSupport::TestCase
-  FakeRecord = Struct.new(:attributes) do
+  # Behaves like a model: readers for each attribute, has_attribute?, and an
+  # as_json that can hide attributes the way a host model's override would.
+  FakeRecord = Struct.new(:attributes, :hidden) do
     def as_json(*)
-      attributes.deep_dup
+      attributes.except(*Array(hidden)).transform_values do |value|
+        value.respond_to?(:attributes) ? value.as_json : value.deep_dup
+      end
+    end
+
+    def has_attribute?(name)
+      attributes.key?(name.to_s)
+    end
+
+    def respond_to_missing?(name, include_private = false)
+      attributes.key?(name.to_s) || super
+    end
+
+    def method_missing(name, *args)
+      attributes.key?(name.to_s) ? attributes[name.to_s] : super
     end
   end
 
   def record(attributes)
-    FakeRecord.new(attributes)
+    FakeRecord.new(attributes, [])
+  end
+
+  # A record whose as_json leaves out the given attributes.
+  def hiding_record(attributes, hidden)
+    FakeRecord.new(attributes, hidden)
   end
 
   def instance_json(attributes, controller_class: AtomicAdmin::V1::ApplicationInstancesController)
@@ -87,5 +108,27 @@ class SecretFilteringTest < ActiveSupport::TestCase
     refute json.first.key?("api_key")
     assert_equal "kkkk...kkkk", json.first["api_key_preview"]
     assert_equal "a", json.first["name"]
+  end
+
+  test "preview is built from the record when the model's as_json already hides the secret" do
+    site = hiding_record({ "oauth_secret" => "abcdefghijklmnop", "url" => "u" }, ["oauth_secret"])
+    json = AtomicAdmin::V1::SitesController.new.send(:json_for, site)
+
+    refute json.key?("oauth_secret")
+    assert_equal "abcd...mnop", json["oauth_secret_preview"]
+  end
+
+  test "nested site preview is built from the site record when its as_json hides the secret" do
+    site = hiding_record({ "oauth_secret" => "abcdefghijklmnop" }, ["oauth_secret"])
+    json = instance_json({ "canvas_token" => nil, "site" => site })
+
+    refute json["site"].key?("oauth_secret")
+    assert_equal "abcd...mnop", json["site"]["oauth_secret_preview"]
+  end
+
+  test "no preview for a secret the record does not have" do
+    json = AtomicAdmin::V1::SitesController.new.send(:json_for, record({ "url" => "u" }))
+
+    refute json.key?("oauth_secret_preview")
   end
 end

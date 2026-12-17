@@ -23,14 +23,22 @@ module AtomicAdmin
       end
     end
 
-    def filter_secrets(json, names = self.class.secret_attribute_names)
+    # Removes each secret from json and adds "<name>_preview". The preview is
+    # built from the record when it has the attribute, so it still appears
+    # when the model's own as_json already hides the secret; otherwise from
+    # the value in json. A secret neither has gets no preview.
+    def filter_secrets(json, record = nil, names: self.class.secret_attribute_names)
       return json if json.nil?
 
       names.each do |name|
         key = [name, name.to_sym].find { |k| json.key?(k) }
-        next if key.nil?
+        json_value = key.nil? ? nil : json.delete(key)
 
-        json["#{name}_preview"] = AtomicAdmin::Schema.secret_preview(json.delete(key))
+        if secret_attribute?(record, name)
+          json["#{name}_preview"] = AtomicAdmin::Schema.secret_preview(record.public_send(name))
+        elsif !key.nil?
+          json["#{name}_preview"] = AtomicAdmin::Schema.secret_preview(json_value)
+        end
       end
 
       json
@@ -40,6 +48,15 @@ module AtomicAdmin
       params.reject do |key, value|
         names.any? { |name| key == "#{name}_preview" || (key == name && value.blank?) }
       end
+    end
+
+    private
+
+    def secret_attribute?(record, name)
+      return false if record.nil?
+      return record.has_attribute?(name) if record.respond_to?(:has_attribute?)
+
+      record.respond_to?(name)
     end
   end
 end
