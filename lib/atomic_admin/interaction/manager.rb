@@ -32,6 +32,35 @@ module AtomicAdmin::Interaction
       nil
     end
 
+    # Adds interactions under a heading in the admin app's nav:
+    #
+    #   inter.group("Access Control") do |group|
+    #     group.add(:access_control, type: :access_control, title: "App Admins")
+    #   end
+    #
+    # The group shows where its first interaction was added, even if `group`
+    # is called again with the same title later.
+    def group(title)
+      yield Group.new(self, title)
+      nil
+    end
+
+    # What `group` yields: `add` tags each interaction with the group.
+    class Group
+      def initialize(manager, title)
+        @manager = manager
+        @title = title
+      end
+
+      def add(key, type:, **kwargs)
+        @manager.add(key, type:, group: @title, **kwargs)
+      end
+
+      def group(*)
+        raise ArgumentError, "Groups can't be nested"
+      end
+    end
+
     def get(key)
       @interactions[key]
     end
@@ -51,7 +80,14 @@ module AtomicAdmin::Interaction
 
 
     def resolve(**kwargs)
-      sorted = @interactions.sort_by { |key, interaction| interaction.order }
+      # A group's interactions sit together, where its first one was added.
+      group_positions = {}
+      @interactions.values.sort_by(&:order).each do |interaction|
+        group_positions[interaction.group] ||= interaction.order if interaction.group
+      end
+      sorted = @interactions.sort_by do |_key, interaction|
+        [interaction.group ? group_positions[interaction.group] : interaction.order, interaction.order]
+      end
       sorted.map do |key, interaction|
         interaction.resolve(**kwargs)
       end
