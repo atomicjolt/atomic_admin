@@ -14,3 +14,10 @@ gem "sprockets-rails"
 # gem "debug", ">= 1.0.0"
 
 
+
+# The Que job adapter's tests (test/lib/jobs/que_adapter_test.rb) require these
+# themselves and only run when QUE_TEST_DATABASE_URL is set.
+group :development, :test do
+  gem "pg", require: false
+  gem "que", "~> 2.2", require: false
+end

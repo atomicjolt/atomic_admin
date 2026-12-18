@@ -22,12 +22,14 @@ module AtomicAdmin
         raise NotImplementedError, "#{self.class} must implement stats"
       end
 
-      # { jobs: Array<Hash>, total: Integer }
+      # { jobs: Array<Hash>, total: Integer }. page starts at 1; a page past
+      # the end returns jobs: [] with the real total.
       def jobs(state:, search: nil, page: 1, per_page: 25)
         raise NotImplementedError, "#{self.class} must implement jobs"
       end
 
-      # The detail Hash, or nil when there is no such job.
+      # The detail Hash, or nil when there is no such job or the id is
+      # malformed (never an exception).
       def job(id)
         raise NotImplementedError, "#{self.class} must implement job"
       end
