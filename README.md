@@ -41,12 +41,12 @@ public keys come from in an initializer:
 ## About
 
 `GET /api/admin/v1/about` lists which versions the backend runs, for the
-backend's About tab in the admin app. By default it shows Atomic Admin (this
-gem's version), Rails, Ruby and Environment. Add to it in an initializer:
+backend's About tab in the admin app. By default it shows atomic_admin Version,
+Rails Version, Ruby Version and Environment. Add to it in an initializer:
 
   ```ruby
   AtomicAdmin.configure do |config|
-    # Shown as "App", right after Atomic Admin.
+    # Shown as "App Version", right after atomic_admin Version.
     config.app_version = "27.01.3"
 
     # Gets the list as a Hash of label => value and returns the Hash to show,

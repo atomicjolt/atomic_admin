@@ -21,7 +21,7 @@ module AtomicAdmin
   mattr_accessor :client_id_strategy_before_action, default: nil
   mattr_accessor :platform_guid_strategy_before_action, default: nil
 
-  # Shown as "App" on the about endpoint when set.
+  # Shown as "App Version" on the about endpoint when set.
   mattr_accessor :app_version, default: nil
   mattr_accessor :about_blocks, default: []
 
@@ -42,10 +42,10 @@ module AtomicAdmin
   # Label => value, as strings, with nil values left out.
   def self.about_info
     defaults = {
-      "Atomic Admin" => AtomicAdmin::VERSION,
-      "App" => app_version,
-      "Rails" => Rails.version,
-      "Ruby" => RUBY_VERSION,
+      "atomic_admin Version" => AtomicAdmin::VERSION,
+      "App Version" => app_version,
+      "Rails Version" => Rails.version,
+      "Ruby Version" => RUBY_VERSION,
       "Environment" => Rails.env.to_s,
     }
 

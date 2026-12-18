@@ -12,22 +12,25 @@ class AboutTest < ActiveSupport::TestCase
   end
 
   test "defaults list the gem, Rails, Ruby and environment" do
-    assert_equal ["Atomic Admin", "Rails", "Ruby", "Environment"], AtomicAdmin.about_info.keys
-    assert_equal AtomicAdmin::VERSION, AtomicAdmin.about_info["Atomic Admin"]
+    assert_equal ["atomic_admin Version", "Rails Version", "Ruby Version", "Environment"], AtomicAdmin.about_info.keys
+    assert_equal AtomicAdmin::VERSION, AtomicAdmin.about_info["atomic_admin Version"]
   end
 
-  test "app_version adds App after the gem" do
+  test "app_version adds App Version after the gem" do
     AtomicAdmin.app_version = "27.01.3"
 
-    assert_equal ["Atomic Admin", "App", "Rails", "Ruby", "Environment"], AtomicAdmin.about_info.keys
+    assert_equal(
+      ["atomic_admin Version", "App Version", "Rails Version", "Ruby Version", "Environment"],
+      AtomicAdmin.about_info.keys,
+    )
   end
 
   test "about blocks run in order on the previous result" do
     AtomicAdmin.about { |info| info.merge("Commit" => "abc123") }
-    AtomicAdmin.about { |info| info.except("Ruby").merge("Commit" => "#{info['Commit']}!") }
+    AtomicAdmin.about { |info| info.except("Ruby Version").merge("Commit" => "#{info['Commit']}!") }
 
     assert_equal "abc123!", AtomicAdmin.about_info["Commit"]
-    assert_not AtomicAdmin.about_info.key?("Ruby")
+    assert_not AtomicAdmin.about_info.key?("Ruby Version")
   end
 
   test "nil values are dropped and others become strings" do
@@ -47,6 +50,6 @@ class AboutTest < ActiveSupport::TestCase
   test "about_list keeps the order as label/value pairs" do
     AtomicAdmin.app_version = "1.0"
 
-    assert_equal({ label: "App", value: "1.0" }, AtomicAdmin.about_list[1])
+    assert_equal({ label: "App Version", value: "1.0" }, AtomicAdmin.about_list[1])
   end
 end

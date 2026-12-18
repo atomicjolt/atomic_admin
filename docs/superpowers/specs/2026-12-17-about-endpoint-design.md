@@ -32,9 +32,9 @@ end
 - `AtomicAdmin.about(&block)`: stores the block. Called more than once, the blocks run in order,
   each getting the previous result (my call: lets an engine and the app both add values).
 - `AtomicAdmin.about_info` builds the list:
-  - Defaults, in this order: `"Atomic Admin" => AtomicAdmin::VERSION`, `"App" => app_version`
-    (left out when nil), `"Rails" => Rails.version`, `"Ruby" => RUBY_VERSION`,
-    `"Environment" => Rails.env`.
+  - Defaults, in this order: `"atomic_admin Version" => AtomicAdmin::VERSION`,
+    `"App Version" => app_version` (left out when nil), `"Rails Version" => Rails.version`,
+    `"Ruby Version" => RUBY_VERSION`, `"Environment" => Rails.env`.
   - Each block gets that hash and returns the hash to show, so it can add, override or remove
     values.
   - Entries with a nil value are dropped; values are sent as strings.
