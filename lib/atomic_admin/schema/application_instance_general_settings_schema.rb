@@ -14,10 +14,6 @@ module AtomicAdmin::Schema
           primary_contact: {
             type: ["string", "null"],
           },
-          created_at: {
-            type: "string",
-            format: "date-time",
-          },
           lti_key: {
             type: "string",
           },
@@ -38,9 +34,7 @@ module AtomicAdmin::Schema
           domain: {
             type: "string",
           },
-          canvas_token: {
-            type: ["string", "null"],
-          },
+          canvas_token: AtomicAdmin::Schema.secret_property,
           rollbar_enabled: {
             type: "boolean",
           },
@@ -53,7 +47,6 @@ module AtomicAdmin::Schema
     end
 
     def uischema
-      token_preview = @application_instance.canvas_token_preview() || "Not set"
       {
         type: "HorizontalLayout",
         elements: [
@@ -74,18 +67,6 @@ module AtomicAdmin::Schema
                   },
                   {
                     type: "Control",
-                    scope: "#/properties/created_at",
-                    label: "Date Created",
-                    options: {
-                      format: "date",
-                      props: {
-                        isReadOnly: true,
-                        size: "small",
-                      },
-                    },
-                  },
-                  {
-                    type: "Control",
                     scope: "#/properties/site_id",
                     label: "LMS URL",
                     options: {
@@ -102,10 +83,9 @@ module AtomicAdmin::Schema
                   {
                     type: "Control",
                     scope: "#/properties/canvas_token",
-                    label: "Canvas Token",
                     options: {
                       props: {
-                        message: "Current Canvas Token: #{token_preview}",
+                        label: "Canvas Token",
                       },
                     },
                   },
@@ -144,6 +124,11 @@ module AtomicAdmin::Schema
                     type: "Control",
                     scope: "#/properties/lti_secret",
                     label: "LTI Secret",
+                    options: {
+                      props: {
+                        isReadOnly: true,
+                      },
+                    },
                   },
                 ],
               },

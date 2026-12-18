@@ -2,7 +2,8 @@ module AtomicAdmin::Schema
   class AtomicApplicationUpdateSchema
     attr_accessor :application
 
-    def initialize(application)
+    # Built by Interaction::JsonForm as `new(application: ...)`.
+    def initialize(application:)
       @application = application
     end
 
@@ -16,13 +17,7 @@ module AtomicAdmin::Schema
           oauth_key: {
             type: ["string", "null"],
           },
-          oauth_secret: {
-            type: ["string", "null"],
-            secret: {
-              preview: "ouath_secret_preview",
-              value: "oauth_secret"
-            }
-          },
+          oauth_secret: AtomicAdmin::Schema.secret_property,
         }
       }
     end
@@ -49,6 +44,11 @@ module AtomicAdmin::Schema
           {
             type: "Control",
             scope: "#/properties/oauth_secret",
+            options: {
+              props: {
+                label: "OAuth Secret",
+              },
+            },
           },
         ]
       }

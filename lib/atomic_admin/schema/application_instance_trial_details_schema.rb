@@ -28,7 +28,6 @@ module AtomicAdmin::Schema
     def uischema
       {
         type: "Group",
-        label: "License Details",
         elements: [
           {
             type: "VerticalLayout",
