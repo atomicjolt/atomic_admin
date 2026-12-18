@@ -21,8 +21,46 @@ module AtomicAdmin
   mattr_accessor :client_id_strategy_before_action, default: nil
   mattr_accessor :platform_guid_strategy_before_action, default: nil
 
+  # Shown as "App" on the about endpoint when set.
+  mattr_accessor :app_version, default: nil
+  mattr_accessor :about_blocks, default: []
+
   def self.configure
     yield self
+  end
+
+  # Adds to the about endpoint's list. The block gets the list so far as a
+  # Hash of label => value and returns the Hash to show, so it can add,
+  # change or remove entries. Blocks run in the order they were added.
+  #
+  #   config.about { |info| info.merge("Commit" => ENV["GIT_SHA"]) }
+  def self.about(&block)
+    about_blocks << block
+    nil
+  end
+
+  # Label => value, as strings, with nil values left out.
+  def self.about_info
+    defaults = {
+      "Atomic Admin" => AtomicAdmin::VERSION,
+      "App" => app_version,
+      "Rails" => Rails.version,
+      "Ruby" => RUBY_VERSION,
+      "Environment" => Rails.env.to_s,
+    }
+
+    info = about_blocks.reduce(defaults) do |current, block|
+      result = block.call(current)
+      raise ArgumentError, "An AtomicAdmin.about block must return a Hash, got #{result.class}" unless result.is_a?(Hash)
+
+      result
+    end
+
+    info.compact.to_h { |label, value| [label.to_s, value.to_s] }
+  end
+
+  def self.about_list
+    about_info.map { |label, value| { label: label, value: value } }
   end
 
   # Called once the app has booted. Raises MissingJwksError when
