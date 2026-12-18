@@ -19,6 +19,17 @@ AtomicAdmin::Engine.routes.draw do
       namespace :v1 do
         get :about, to: "about#show"
 
+        resources :jobs, only: [:index, :show, :destroy] do
+          collection do
+            get :stats
+            post :retry_all
+            post :delete_all
+          end
+          member do
+            post :retry, action: :retry_job
+          end
+        end
+
         resources :lti_platforms
         resources :lti_installs
         resources :tenant_deployments

@@ -5,6 +5,7 @@ require "atomic_admin/schema"
 require "atomic_admin/interaction"
 require "atomic_admin/role_capabilities/provider"
 require "atomic_admin/filtering"
+require "atomic_admin/jobs/adapter"
 
 module AtomicAdmin
   mattr_accessor :admin_jwks_url
@@ -24,6 +25,10 @@ module AtomicAdmin
   # Shown as "App Version" on the about endpoint when set.
   mattr_accessor :app_version, default: nil
   mattr_accessor :about_blocks, default: []
+
+  # An AtomicAdmin::Jobs::Adapter that backs the jobs API. Without one the
+  # jobs endpoints answer 404.
+  mattr_accessor :job_adapter, default: nil
 
   def self.configure
     yield self

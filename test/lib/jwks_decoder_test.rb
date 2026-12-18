@@ -1,6 +1,8 @@
 require "test_helper"
 
 class JwksDecoderTest < ActiveSupport::TestCase
+  include AdminTokenHelper
+
   FILE_NAME = "admin-jwks-test.json".freeze
 
   setup do
@@ -78,19 +80,6 @@ class JwksDecoderTest < ActiveSupport::TestCase
 
   def config_file
     File.join(@config_dir, FILE_NAME)
-  end
-
-  def new_jwk(kid)
-    JWT::JWK.new(OpenSSL::PKey::RSA.new(2048), { use: "sig", kid: kid })
-  end
-
-  def token_for(jwk)
-    JWT.encode({ "aud" => "test" }, jwk.signing_key, "RS256", { kid: jwk[:kid] })
-  end
-
-  def write_jwks(path, *jwks)
-    FileUtils.mkdir_p(File.dirname(path))
-    File.write(path, JWT::JWK::Set.new(jwks).export.to_json)
   end
 
   def with_httparty_get(response)
