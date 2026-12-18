@@ -15,6 +15,16 @@ AtomicAdmin.configure do |config|
 end
 ```
 
+If your app switches schemas per request (e.g. Apartment tenants), the jobs
+table usually isn't on the request's search_path. Tell the adapter where it is:
+
+```ruby
+config.job_adapter = AtomicAdmin::Jobs::QueAdapter.new(table: "public.que_jobs")
+```
+
+`table:` takes `"table"` or `"schema.table"` (default `"que_jobs"`). Only the
+jobs table needs it; the running check reads `pg_locks`, a system catalog.
+
 With no adapter set, the jobs API answers 404 (`No job adapter configured`) and
 the admin app shows that jobs aren't supported for your app.
 

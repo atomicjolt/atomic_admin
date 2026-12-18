@@ -76,6 +76,10 @@ end
 - `AtomicAdmin::Jobs::QueAdapter` lives in `lib/atomic_admin/jobs/que_adapter.rb` and is **not**
   required by `lib/atomic_admin.rb`; it's autoloaded/required on reference and references `Que`
   only inside methods. The gemspec does not add `que`.
+- `QueAdapter.new(table: "public.que_jobs")` names the jobs table when it isn't on the request's
+  search_path: the template apps switch Apartment tenant schemas per request, while `que_jobs`
+  lives in `public`. Default `"que_jobs"`; quoted as `"table"` or `"schema.table"`. (Added while
+  testing in Atomic Assessments; the gem stays unaware of the tenant strategy.)
 
 ### Adapter interface
 

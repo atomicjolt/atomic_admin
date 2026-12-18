@@ -7,6 +7,11 @@ module AtomicAdmin
     #
     #   config.job_adapter = AtomicAdmin::Jobs::QueAdapter.new
     #
+    # `table:` names the jobs table when it isn't on the connection's
+    # search_path, e.g. "public.que_jobs" in an app whose requests switch to a
+    # tenant schema. It's quoted as an identifier ("schema.table" or "table");
+    # queries alias it as que_jobs.
+    #
     # A job is running while a Que worker holds its advisory lock. Retry and
     # delete take that lock first (pg_try_advisory_xact_lock, released when the
     # statement's transaction ends, even on error), so they skip running jobs
@@ -72,10 +77,11 @@ module AtomicAdmin
         #{LIST_COLUMNS}, que_jobs.last_error_backtrace, que_jobs.expired_at, que_jobs.finished_at
       SQL
 
-      def initialize(batch_size: BATCH_SIZE)
+      def initialize(table: "que_jobs", batch_size: BATCH_SIZE)
         super()
         raise ArgumentError, "batch_size must be a positive Integer" unless batch_size.is_a?(Integer) && batch_size.positive?
 
+        @table = quote_table(table)
         @batch_size = batch_size
       end
 
@@ -92,7 +98,7 @@ module AtomicAdmin
         row = Que.execute(<<~SQL, params).first
           WITH #{RUNNING_CTE}
           SELECT #{counts.join(', ')}
-          FROM que_jobs
+          FROM #{@table} AS que_jobs
           LEFT JOIN running ON running.id = que_jobs.id
           WHERE #{where}
         SQL
@@ -104,7 +110,7 @@ module AtomicAdmin
 
         params = [state]
         from = <<~SQL
-          FROM que_jobs
+          FROM #{@table} AS que_jobs
           LEFT JOIN running ON running.id = que_jobs.id
           WHERE #{STATE_SQL} = $1 AND #{search_condition(search, params)}
         SQL
@@ -130,7 +136,7 @@ module AtomicAdmin
         row = Que.execute(<<~SQL, [id]).first
           WITH #{RUNNING_CTE}
           SELECT #{DETAIL_COLUMNS}, #{STATE_SQL} AS state
-          FROM que_jobs
+          FROM #{@table} AS que_jobs
           LEFT JOIN running ON running.id = que_jobs.id
           WHERE que_jobs.id = $1
         SQL
@@ -170,7 +176,7 @@ module AtomicAdmin
       # Retries the jobs matching `where` that aren't running; returns how many.
       def retry_where(where, params = [])
         locked_execute(<<~SQL, where, params)
-          UPDATE que_jobs SET run_at = now(), expired_at = NULL
+          UPDATE #{@table} AS que_jobs SET run_at = now(), expired_at = NULL
           FROM locked
           WHERE que_jobs.id = locked.id AND #{where}
           RETURNING que_jobs.id
@@ -180,7 +186,7 @@ module AtomicAdmin
       # Deletes the jobs matching `where` that aren't running; returns how many.
       def delete_where(where, params = [])
         locked_execute(<<~SQL, where, params)
-          DELETE FROM que_jobs
+          DELETE FROM #{@table} AS que_jobs
           USING locked
           WHERE que_jobs.id = locked.id AND #{where}
           RETURNING que_jobs.id
@@ -207,7 +213,7 @@ module AtomicAdmin
         loop do
           row = Que.execute(<<~SQL, params + [last_id, @batch_size]).first
             WITH candidates AS MATERIALIZED (
-              SELECT que_jobs.id FROM que_jobs
+              SELECT que_jobs.id FROM #{@table} AS que_jobs
               WHERE #{where} AND que_jobs.id > #{after}::bigint
               ORDER BY que_jobs.id
               LIMIT #{limit}::bigint
@@ -228,6 +234,16 @@ module AtomicAdmin
           last_id = row[:last_id].to_i
         end
         changed
+      end
+
+      # "schema.table" or "table" as a quoted identifier.
+      def quote_table(name)
+        parts = name.to_s.split(".", -1)
+        unless parts.size.between?(1, 2) && parts.none?(&:empty?)
+          raise ArgumentError, "table must be \"table\" or \"schema.table\", got #{name.inspect}"
+        end
+
+        parts.map { |part| %("#{part.gsub('"', '""')}") }.join(".")
       end
 
       def bulk_predicate(state)

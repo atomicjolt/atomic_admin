@@ -242,6 +242,26 @@ class QueAdapterTest < ActiveSupport::TestCase
     assert_equal 0, advisory_locks_held_by_adapter
   end
 
+  test "table: reaches the jobs table when the search_path is a tenant schema without it" do
+    failing = insert_job(job_class: "SyncRosterJob", error_count: 1)
+    expired = insert_job(job_class: "A", error_count: 15, expired_at: Time.now)
+    Que.execute("CREATE SCHEMA IF NOT EXISTS que_adapter_tenant")
+    Que.execute("SET search_path TO que_adapter_tenant")
+    tenanted = AtomicAdmin::Jobs::QueAdapter.new(table: "public.que_jobs")
+
+    assert_raises(PG::UndefinedTable) { adapter.stats }
+    assert_equal 1, tenanted.stats["failing"]
+    assert_equal [failing.to_s], tenanted.jobs(state: "failing", search: "roster")[:jobs].map { _1["id"] }
+    assert_equal "failing", tenanted.job(failing.to_s)["state"]
+    assert tenanted.retry_job(failing.to_s)
+    assert_equal 1, tenanted.retry_all(state: "expired")
+    assert tenanted.delete_job(expired.to_s)
+    assert_equal 1, tenanted.delete_all(state: "failing")
+    assert_equal 0, tenanted.stats.values.sum
+  ensure
+    Que.execute("SET search_path TO DEFAULT") if URL.present?
+  end
+
   test "an unknown id is nil, false, false" do
     assert_nil adapter.job("999")
     assert_not adapter.retry_job("999")
