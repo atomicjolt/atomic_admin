@@ -14,10 +14,6 @@ module AtomicAdmin::Schema
           primary_contact: {
             type: ["string", "null"],
           },
-          created_at: {
-            type: "string",
-            format: "date-time",
-          },
           lti_key: {
             type: "string",
           },
@@ -68,18 +64,6 @@ module AtomicAdmin::Schema
                   {
                     type: "Control",
                     scope: "#/properties/primary_contact",
-                  },
-                  {
-                    type: "Control",
-                    scope: "#/properties/created_at",
-                    label: "Date Created",
-                    options: {
-                      format: "date",
-                      props: {
-                        isReadOnly: true,
-                        size: "small",
-                      },
-                    },
                   },
                   {
                     type: "Control",
