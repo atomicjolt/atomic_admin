@@ -20,6 +20,7 @@ Add the following to routes.rb:
 - [Interactions](docs/interactions.md): the settings pages an app adds to the admin app, and [grouping them](docs/interactions.md#groups) under headings in the settings nav.
 - [Secrets](docs/secrets.md): keeping secrets out of the admin client, declaring your app's own, and marking them in forms.
 - [Overriding Controllers](docs/overriding-controllers.md): customizing the gem's API controllers.
+- [Background Jobs](docs/jobs.md): showing, retrying and deleting your app's queued jobs in the admin app, with the Que adapter or your own.
 - [Deleting Application Instances](docs/deleting-application-instances.md)
 
 ## Admin JWKS
