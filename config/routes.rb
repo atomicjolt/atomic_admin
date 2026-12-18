@@ -17,6 +17,8 @@ AtomicAdmin::Engine.routes.draw do
       end
 
       namespace :v1 do
+        get :about, to: "about#show"
+
         resources :lti_platforms
         resources :lti_installs
         resources :tenant_deployments

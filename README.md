@@ -37,3 +37,23 @@ public keys come from in an initializer:
     # config.admin_jwks_url = "https://admin.example.com/jwks.json"
   end
   ```
+
+## About
+
+`GET /api/admin/v1/about` lists which versions the backend runs, for the
+backend's About tab in the admin app. By default it shows atomic_admin Version,
+Rails Version, Ruby Version and Environment. Add to it in an initializer:
+
+  ```ruby
+  AtomicAdmin.configure do |config|
+    # Shown as "App Version", right after atomic_admin Version.
+    config.app_version = "27.01.3"
+
+    # Gets the list as a Hash of label => value and returns the Hash to show,
+    # so it can add, change or remove entries. Blocks run in the order they
+    # were added. Values are shown as strings; nil values are left out.
+    config.about do |info|
+      info.merge("Commit" => ENV["GIT_SHA"])
+    end
+  end
+  ```
