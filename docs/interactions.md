@@ -18,6 +18,25 @@ inter.add(
 
 Adding a new permission string here requires creating a matching `Permission` row in skipper and assigning it to the relevant `Role`(s) — otherwise the interaction will be invisible to everyone until that's done.
 
+## Groups
+
+Put related interactions under a heading in the admin app's settings nav with `group`. Interactions don't have to be in a group.
+
+```ruby
+config.application_instance_interactions.tap do |inter|
+  inter.add(:general_settings, type: :jsonform, title: "General Settings", icon: "settings", schema: ...)
+
+  inter.group("Access Control") do |group|
+    group.add(:access_control, type: :access_control, title: "App Admins", icon: "lock")
+    group.add(:role_capabilities, type: :capabilities, title: "Role Capabilities", icon: "admin_panel_settings", provider: ...)
+  end
+end
+```
+
+- Each grouped interaction is sent with `group: "Access Control"`; ungrouped ones are sent as before. Admin apps that don't know about groups show a flat list.
+- A group shows where its first interaction was added. Calling `group` again with the same title adds to that group.
+- Groups can't be nested.
+
 ## `analytics`
 
 Display a custom analytics dashboard.
