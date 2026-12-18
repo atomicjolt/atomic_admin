@@ -29,6 +29,10 @@ class SchemaHeadersTest < ActiveSupport::TestCase
     assert_nil uischema_for(AtomicAdmin::Schema::ApplicationInstanceLicenseDetailsSchema)[:label]
   end
 
+  test "trial details has no header" do
+    assert_nil uischema_for(AtomicAdmin::Schema::ApplicationInstanceTrialDetailsSchema)[:label]
+  end
+
   test "LTI 1.1 has no header" do
     assert_nil uischema_for(AtomicAdmin::Schema::ApplicationInstanceXmlConfigSchema)[:label]
   end
