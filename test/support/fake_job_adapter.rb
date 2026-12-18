@@ -4,7 +4,7 @@ class FakeJobAdapter < AtomicAdmin::Jobs::Adapter
   STATES = %w[running scheduled failing expired finished].freeze
 
   attr_reader :calls, :jobs_by_id
-  attr_accessor :locked
+  attr_accessor :locked, :vanish_after_retry
 
   def initialize(jobs: [], locked: [])
     @jobs_by_id = jobs.to_h { |job| [job["id"], job.stringify_keys] }
@@ -37,6 +37,7 @@ class FakeJobAdapter < AtomicAdmin::Jobs::Adapter
     return false if @locked.include?(id.to_s) || !@jobs_by_id.key?(id.to_s)
 
     @jobs_by_id[id.to_s]["state"] = "scheduled"
+    @jobs_by_id.delete(id.to_s) if vanish_after_retry
     true
   end
 

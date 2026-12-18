@@ -29,7 +29,10 @@ module AtomicAdmin::V1
     def retry_job
       return conflict("Job is running, finished or no longer exists") unless adapter.retry_job(params[:id])
 
-      render json: { job: adapter.job(params[:id]) }
+      job = adapter.job(params[:id])
+      return conflict("Job is running, finished or no longer exists") if job.nil?
+
+      render json: { job: job }
     end
 
     def destroy

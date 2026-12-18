@@ -85,6 +85,13 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     assert_response :conflict
   end
 
+  test "retry answers 409 when the job is gone by the time it is re-read" do
+    @adapter.vanish_after_retry = true
+    post "/atomic_admin/api/admin/v1/jobs/1/retry", headers: admin_headers
+    assert_response :conflict
+    assert_equal "conflict", response.parsed_body["type"]
+  end
+
   test "delete returns the id" do
     delete "/atomic_admin/api/admin/v1/jobs/2", headers: admin_headers
     assert_response :ok
