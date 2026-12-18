@@ -17,10 +17,11 @@ class SchemaHeadersTest < ActiveSupport::TestCase
     klass.new(application_instance: Object.new).uischema
   end
 
-  test "general settings has no General Settings header" do
+  # Two columns, so each keeps its header.
+  test "general settings keeps both column headers" do
     ui = uischema_for(AtomicAdmin::Schema::ApplicationInstanceGeneralSettingsSchema)
 
-    assert_nil ui[:elements][0][:label]
+    assert_equal "General Settings", ui[:elements][0][:label]
     assert_equal "LTI Key and Secret", ui[:elements][1][:label]
   end
 

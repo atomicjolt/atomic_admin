@@ -52,6 +52,7 @@ module AtomicAdmin::Schema
         elements: [
           {
             type: "Group",
+            label: "General Settings",
             elements: [
               {
                 type: "VerticalLayout",
