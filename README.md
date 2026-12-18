@@ -15,6 +15,13 @@ Add the following to routes.rb:
   end
   ```
 
+## Documentation
+
+- [Interactions](docs/interactions.md): the settings pages an app adds to the admin app, and [grouping them](docs/interactions.md#groups) under headings in the settings nav.
+- [Secrets](docs/secrets.md): keeping secrets out of the admin client, declaring your app's own, and marking them in forms.
+- [Overriding Controllers](docs/overriding-controllers.md): customizing the gem's API controllers.
+- [Deleting Application Instances](docs/deleting-application-instances.md)
+
 ## Admin JWKS
 
 Requests from the admin app are signed with its key. Configure where the
