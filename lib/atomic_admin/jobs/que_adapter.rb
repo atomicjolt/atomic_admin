@@ -10,7 +10,10 @@ module AtomicAdmin
     # A job is running while a Que worker holds its advisory lock. Retry and
     # delete take that lock first (pg_try_advisory_xact_lock, released when the
     # statement's transaction ends, even on error), so they skip running jobs
-    # and a worker can't pick a job up halfway through.
+    # and a worker can't pick a job up halfway through. Bulk actions run in
+    # statements of at most `batch_size` jobs, so one statement never holds
+    # more locks than that (Postgres' lock table is limited by
+    # max_locks_per_transaction).
     class QueAdapter < Adapter
       STATES = %w[running scheduled failing expired finished].freeze
 
@@ -18,12 +21,20 @@ module AtomicAdmin
 
       BIGINT_MAX = (2**63) - 1
 
-      # Ids of the jobs Que workers hold locks on (Que's own introspection join).
+      # How many jobs one bulk retry/delete statement locks and changes at most.
+      BATCH_SIZE = 1000
+
+      # Ids of the jobs Que workers hold locks on (Que's own introspection
+      # join), in this database only. Que locks a single bigint key, which
+      # Postgres records as objsubid 1.
       RUNNING_CTE = <<~SQL.freeze
         running AS (
           SELECT DISTINCT (classid::bigint << 32) + objid::bigint AS id
           FROM pg_locks
           WHERE locktype = 'advisory'
+            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+            AND objsubid = 1
+            AND granted
         )
       SQL
 
@@ -60,6 +71,13 @@ module AtomicAdmin
       DETAIL_COLUMNS = <<~SQL.squish.freeze
         #{LIST_COLUMNS}, que_jobs.last_error_backtrace, que_jobs.expired_at, que_jobs.finished_at
       SQL
+
+      def initialize(batch_size: BATCH_SIZE)
+        super()
+        raise ArgumentError, "batch_size must be a positive Integer" unless batch_size.is_a?(Integer) && batch_size.positive?
+
+        @batch_size = batch_size
+      end
 
       def states
         STATES
@@ -170,20 +188,46 @@ module AtomicAdmin
       end
 
       # Runs `statement` with a `locked` CTE: the ids of the jobs matching
-      # `where` whose advisory lock this connection took. A job a worker holds
-      # the lock on is left out. The candidates are materialized first so
-      # every lock taken is on a matching job; the update or delete checks
-      # `where` again on the row as it is once locked.
+      # `where` whose advisory lock this connection took, and returns how many
+      # rows it changed. A job a worker holds the lock on is left out. The
+      # candidates are materialized first so every lock taken is on a matching
+      # job; the update or delete checks `where` again on the row as it is
+      # once locked.
+      #
+      # It goes through the matching jobs in id order, @batch_size per
+      # statement. Each statement is its own transaction (unless the caller
+      # opened one), so its locks are released before the next. Paging by id
+      # means locked jobs are passed over, not looked at again, and it stops
+      # once a batch finds fewer candidates than it asked for.
       def locked_execute(statement, where, params)
-        Que.execute(<<~SQL, params).size
-          WITH candidates AS MATERIALIZED (
-            SELECT que_jobs.id FROM que_jobs WHERE #{where}
-          ),
-          locked AS MATERIALIZED (
-            SELECT id FROM candidates WHERE pg_try_advisory_xact_lock(id)
-          )
-          #{statement}
-        SQL
+        last_id = 0
+        changed = 0
+        after = "$#{params.size + 1}"
+        limit = "$#{params.size + 2}"
+        loop do
+          row = Que.execute(<<~SQL, params + [last_id, @batch_size]).first
+            WITH candidates AS MATERIALIZED (
+              SELECT que_jobs.id FROM que_jobs
+              WHERE #{where} AND que_jobs.id > #{after}::bigint
+              ORDER BY que_jobs.id
+              LIMIT #{limit}::bigint
+            ),
+            locked AS MATERIALIZED (
+              SELECT id FROM candidates WHERE pg_try_advisory_xact_lock(id)
+            ),
+            changed AS (
+              #{statement}
+            )
+            SELECT (SELECT count(*) FROM candidates) AS found,
+                   (SELECT max(id) FROM candidates) AS last_id,
+                   (SELECT count(*) FROM changed) AS changed
+          SQL
+          changed += row[:changed].to_i
+          break if row[:found].to_i < @batch_size
+
+          last_id = row[:last_id].to_i
+        end
+        changed
       end
 
       def bulk_predicate(state)

@@ -29,7 +29,7 @@ Each job is in exactly one state. The adapter checks them in this order:
 
 | State       | Meaning (Que 2)                                                    |
 |-------------|--------------------------------------------------------------------|
-| `running`   | a worker holds the job's advisory lock: it's being worked right now |
+| `running`   | a worker holds the job's advisory lock: it has claimed the job (it's running or about to run) |
 | `finished`  | `finished_at` is set: the job called `finish` and is kept in the table |
 | `expired`   | `expired_at` is set: it ran out of retries and only runs again if retried |
 | `failing`   | `error_count > 0`: it failed and will retry on its own at `run_at` |
@@ -60,6 +60,13 @@ skipped, and no worker can start a job while it's being changed. The lock is
 released when the statement's transaction ends. If you call the adapter inside
 your own transaction, the jobs it changed stay locked, and workers skip them,
 until that transaction ends.
+
+Retry all and Delete all run in batches of 1,000 jobs, one statement (and
+transaction) each, so they never hold more locks at once than that (Postgres
+limits how many locks a transaction can hold). Pass `batch_size:` to
+`QueAdapter.new` to change it. A very large backlog can take longer than the
+admin app waits for an answer: it may then report an error even though the
+jobs were changed. Reload to see where things stand.
 
 ## Writing an adapter
 

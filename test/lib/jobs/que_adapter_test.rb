@@ -16,6 +16,7 @@ class QueAdapterTest < ActiveSupport::TestCase
       conn = PG.connect(URL)
       conn.exec("SET client_min_messages TO warning")
       Que.connection_proc = proc { |&block| block.call(conn) }
+      Que.singleton_class.prepend(ExecuteSpy)
       Que.migrate!(version: 7)
       true
     end
@@ -29,8 +30,30 @@ class QueAdapterTest < ActiveSupport::TestCase
   end
 
   teardown do
-    @locker&.exec("SELECT pg_advisory_unlock_all()")
-    @locker&.close
+    [@locker, @other_db_locker].compact.each do |conn|
+      conn.exec("SELECT pg_advisory_unlock_all()")
+      conn.close
+    end
+  end
+
+  # Records the SQL of every Que.execute call made inside `record`.
+  module ExecuteSpy
+    class << self
+      attr_accessor :calls
+    end
+
+    def execute(sql, *rest)
+      ExecuteSpy.calls&.push(sql)
+      super
+    end
+  end
+
+  def record_executes
+    ExecuteSpy.calls = []
+    yield
+    ExecuteSpy.calls
+  ensure
+    ExecuteSpy.calls = nil
   end
 
   def adapter
@@ -129,6 +152,7 @@ class QueAdapterTest < ActiveSupport::TestCase
     assert_equal ["Foo_Bar"], adapter.jobs(state: "failing", search: "o_B")[:jobs].map { _1["job_class"] }
     assert_equal 0, adapter.jobs(state: "failing", search: "%'")[:total]
     assert_equal 0, adapter.jobs(state: "failing", search: "\\")[:total]
+    assert_equal 0, adapter.jobs(state: "failing", search: "%")[:total]
   end
 
   test "pages with a total" do
@@ -173,6 +197,40 @@ class QueAdapterTest < ActiveSupport::TestCase
     assert_equal [ids.first, other].map(&:to_s).sort, [adapter.job(ids.first.to_s), adapter.job(other.to_s)].map { _1["id"] }.sort
     assert_raises(ArgumentError) { adapter.delete_all(state: "finished") }
     assert_raises(ArgumentError) { adapter.retry_all(state: "running") }
+  end
+
+  test "bulk actions run in batches, skip locked jobs in any batch and sum the counts" do
+    batched = AtomicAdmin::Jobs::QueAdapter.new(batch_size: 2)
+    ids = 7.times.map { insert_job(job_class: "A", error_count: 1, run_at: 1.day.from_now) }
+    # The second batch is only locked jobs, which mustn't end the loop early.
+    lock(ids[2])
+    lock(ids[3])
+
+    statements = record_executes { assert_equal 5, batched.retry_all(state: "failing") }
+    assert_operator statements.size, :>=, 4
+    [ids[2], ids[3]].each do |id|
+      assert_in_delta 1.day.from_now, Time.parse(adapter.job(id.to_s)["run_at"].to_s), 5
+    end
+    (ids - [ids[2], ids[3]]).each do |id|
+      assert_in_delta Time.now, Time.parse(adapter.job(id.to_s)["run_at"].to_s), 5
+    end
+
+    assert_equal 5, batched.delete_all(state: "failing")
+    assert_equal [ids[2], ids[3]].map(&:to_s), adapter.jobs(state: "running")[:jobs].map { _1["id"] }.sort_by(&:to_i)
+    assert_equal 0, advisory_locks_held_by_adapter
+  end
+
+  test "a lock from another database or on a two-key advisory id isn't a running job" do
+    id = insert_job(job_class: "A", error_count: 1)
+    @other_db_locker = PG.connect(URL, dbname: "postgres")
+    @other_db_locker.exec_params("SELECT pg_advisory_lock($1)", [id])
+    lock_two_key = PG.connect(URL)
+    lock_two_key.exec_params("SELECT pg_advisory_lock(0, $1)", [id])
+
+    assert_equal "failing", adapter.job(id.to_s)["state"]
+    assert_equal 0, adapter.stats["running"]
+  ensure
+    lock_two_key&.close
   end
 
   test "releases every advisory lock it takes" do

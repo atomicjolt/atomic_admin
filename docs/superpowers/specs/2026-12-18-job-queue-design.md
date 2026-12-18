@@ -140,13 +140,13 @@ que-web does).
 
 ### Routes and controller
 
-Inside `namespace :v1`, only when `AtomicAdmin.job_adapter` is set:
+Inside `namespace :v1`, always drawn; with no `AtomicAdmin.job_adapter` set they answer 404:
 
 ```
 GET    /api/admin/v1/jobs/stats                -> { states: [...], stats: {...} }
 GET    /api/admin/v1/jobs?state=&search=&page= -> { jobs: [...], total:, page:, per_page: }
 GET    /api/admin/v1/jobs/:id                  -> { job: {...} }   (404 if nil)
-POST   /api/admin/v1/jobs/:id/retry            -> { job: {...} } or 409 { type: "running", message: }
+POST   /api/admin/v1/jobs/:id/retry            -> { job: {...} } or 409 { type: "conflict", message: }
 DELETE /api/admin/v1/jobs/:id                  -> 200 { id: } or 409
 POST   /api/admin/v1/jobs/retry_all?state=     -> { count: n }
 POST   /api/admin/v1/jobs/delete_all?state=    -> { count: n }
